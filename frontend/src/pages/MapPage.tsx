@@ -4,13 +4,27 @@ import { useQuery } from "@tanstack/react-query";
 import type { SalePost } from "../types";
 import { apiFetch } from "../lib/api";
 
+const MAPS_API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string | undefined;
+
 function pinColor(discountRate: number): string {
   if (discountRate >= 30) return "http://maps.google.com/mapfiles/ms/icons/red-dot.png";
   if (discountRate >= 10) return "http://maps.google.com/mapfiles/ms/icons/orange-dot.png";
   return "http://maps.google.com/mapfiles/ms/icons/yellow-dot.png";
 }
 
-export default function MapPage() {
+function MapUnavailable() {
+  return (
+    <div className="flex flex-col items-center justify-center h-[70vh] gap-4">
+      <div className="text-5xl">🗺️</div>
+      <p className="text-lg font-medium text-gray-500">地図機能は準備中です</p>
+      <p className="text-sm text-center text-gray-400 px-8">
+        Google Maps APIキーが設定されると<br />近くのセール情報がマップに表示されます
+      </p>
+    </div>
+  );
+}
+
+function MapContent() {
   const [pos, setPos] = useState<{ lat: number; lng: number } | null>(null);
   const [radius, setRadius] = useState(2);
   const [selected, setSelected] = useState<SalePost | null>(null);
@@ -22,7 +36,7 @@ export default function MapPage() {
   }, []);
 
   const { isLoaded } = useJsApiLoader({
-    googleMapsApiKey: import.meta.env.VITE_GOOGLE_MAPS_API_KEY ?? "",
+    googleMapsApiKey: MAPS_API_KEY ?? "",
   });
 
   const { data: posts = [] } = useQuery({
@@ -38,7 +52,7 @@ export default function MapPage() {
 
   if (!isLoaded || !pos) {
     return (
-      <div className="flex items-center justify-center h-screen">
+      <div className="flex items-center justify-center h-[70vh]">
         <div className="w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full animate-spin" />
       </div>
     );
@@ -97,4 +111,9 @@ export default function MapPage() {
       </div>
     </div>
   );
+}
+
+export default function MapPage() {
+  if (!MAPS_API_KEY) return <MapUnavailable />;
+  return <MapContent />;
 }
